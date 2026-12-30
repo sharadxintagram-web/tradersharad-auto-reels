@@ -32,6 +32,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Render 4 Daily Reels + Covers + Manifest
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python render_reel.py
 
       - name: Create Public GitHub Release (Direct MP4/PNG URLs for Uplika)
