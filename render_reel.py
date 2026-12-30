@@ -41,10 +41,61 @@ def ease_out(t):
     t = max(0.0, min(1.0, t))
     return 1.0 - (1.0 - t) ** 3
 
-async def tts_to_mp3(text, out_mp3):
+def gemini_tts_puck(text, out_wav):
+    """Generate Hindi voiceover using Gemini TTS 'Puck' voice if GEMINI_API_KEY is set."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return False
+    import base64
+    import urllib.request
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
+    payload = {
+        "contents": [{"parts": [{"text": text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {"voiceName": "Puck"}
+                }
+            },
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    parts = data["candidates"][0]["content"]["parts"]
+    audio_b64 = None
+    for p in parts:
+        inline = p.get("inlineData") or {}
+        if inline.get("data"):
+            audio_b64 = inline["data"]
+            break
+    if not audio_b64:
+        return False
+    pcm = base64.b64decode(audio_b64)
+    with wave.open(out_wav, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(24000)
+        wf.writeframes(pcm)
+    return True
+
+async def tts_to_audio(text, out_path):
+    wav_try = out_path.rsplit(".", 1)[0] + "_puck.wav"
+    try:
+        if gemini_tts_puck(text, wav_try):
+            return wav_try
+    except Exception as e:
+        print(f"Gemini TTS Puck fallback to edge-tts: {e}")
     import edge_tts
     comm = edge_tts.Communicate(text=text, voice=VOICE, rate="+15%")
-    await comm.save(out_mp3)
+    await comm.save(out_path)
+    return out_path
 
 def get_audio_duration(path):
     out = subprocess.check_output([
@@ -305,8 +356,8 @@ def render_one(spec, date_slug):
     mp4_path = f"{OUT_DIR}/{mp4_name}"
     cover_path = f"{OUT_DIR}/{cover_name}"
 
-    asyncio.run(tts_to_mp3(spec["vo"], mp3_path))
-    dur = max(18.0, get_audio_duration(mp3_path) + 0.5)
+    vo_path = asyncio.run(tts_to_audio(spec["vo"], mp3_path))
+    dur = max(18.0, get_audio_duration(vo_path) + 0.5)
     make_sfx_bed(dur, sfx_path, style="light" if spec["light"] else "dark")
     total_frames = int(dur * FPS)
     accent, c1, c2, light = spec["accent"], spec["c1"], spec["c2"], spec["light"]
@@ -330,7 +381,7 @@ def render_one(spec, date_slug):
     cmd = [
         "ffmpeg", "-y",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-        "-i", mp3_path, "-i", sfx_path,
+        "-i", vo_path, "-i", sfx_path,
         "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]",
         "-map", "0:v:0", "-map", "[aout]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
@@ -407,7 +458,7 @@ def render_one(spec, date_slug):
     proc.stdin.close()
     err = proc.stderr.read()
     ret = proc.wait()
-    for tmp in (mp3_path, sfx_path):
+    for tmp in (mp3_path, vo_path, sfx_path):
         if os.path.exists(tmp):
             os.remove(tmp)
     if ret != 0:
