@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1350, initial-scale=1.0" />
+<title>TraderSharad Carousel Engine</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font: 'Inter', 'Liberation Sans', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+    --bg: #111114;
+    --surface: #1A1A20;
+    --surface-2: #24242C;
+    --border: rgba(255,255,255,0.10);
+    --ink: #F8FAFC;
+    --muted: #94A3B8;
+    --accent: #FACC15;
+    --accent-soft: rgba(250,204,21,0.14);
+    --teal: #14B8A6;
+    --red: #EF4444;
+    --shadow: 0 24px 60px rgba(0,0,0,0.42);
+  }
+  body.light {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-2: #EFECE6;
+    --border: rgba(15,23,42,0.09);
+    --ink: #111114;
+    --muted: #64748B;
+    --accent: #0D9488;
+    --accent-soft: rgba(13,148,136,0.12);
+    --shadow: 0 20px 50px rgba(15,23,42,0.09);
+  }
+  html, body {
+    width: 1080px; height: 1350px; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .slide {
+    position: relative; width: 1080px; height: 1350px;
+    padding: 64px 72px 60px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background:
+      radial-gradient(760px 560px at 82% 14%, var(--accent-soft), transparent 70%),
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 68px 68px, 68px 68px, 100% 100%;
+  }
+
+  /* Header */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-chip {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 10px 22px 10px 10px; border-radius: 999px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+  }
+  .brand-avatar {
+    width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--accent);
+  }
+  .brand-handle { font-size: 24px; font-weight: 800; color: var(--ink); }
+  .page-pill {
+    padding: 12px 24px; border-radius: 999px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    font-size: 24px; font-weight: 800; color: var(--accent);
+  }
+
+  /* Cover Layout */
+  .cover-main {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    flex: 1; justify-content: center; gap: 28px;
+  }
+  .cover-kicker {
+    padding: 12px 28px; border-radius: 999px;
+    background: var(--accent); color: #111114;
+    font-size: 24px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  body.light .cover-kicker { color: #FFFFFF; }
+  .cover-title {
+    font-size: 74px; font-weight: 900; line-height: 1.06; letter-spacing: -0.03em;
+    max-width: 900px;
+  }
+  .cover-sub {
+    font-size: 32px; font-weight: 600; color: var(--muted); line-height: 1.35;
+    max-width: 820px;
+  }
+  .mascot-frame {
+    width: 340px; height: 340px; border-radius: 46px;
+    overflow: hidden; border: 4px solid var(--accent);
+    box-shadow: 0 28px 65px rgba(0,0,0,0.45);
+    margin-top: 8px;
+  }
+  .mascot-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* Inner Slide Card */
+  .inner-main {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 32px;
+  }
+  .slide-tag {
+    font-size: 24px; font-weight: 800; color: var(--accent);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .slide-title {
+    font-size: 56px; font-weight: 900; line-height: 1.1; letter-spacing: -0.025em;
+  }
+  .card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 36px; padding: 44px; box-shadow: var(--shadow);
+  }
+  .big-num {
+    font-size: 112px; font-weight: 900; color: var(--accent); line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .body-text {
+    font-size: 34px; font-weight: 600; line-height: 1.42; color: var(--ink);
+    margin-top: 20px;
+  }
+  .note-text {
+    font-size: 26px; font-weight: 600; color: var(--muted); margin-top: 18px; line-height: 1.35;
+  }
+
+  /* Bar comparison */
+  .bar-track {
+    width: 100%; height: 34px; border-radius: 999px;
+    background: var(--surface-2); margin-top: 28px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), #FDE047);
+  }
+  body.light .bar-fill { background: linear-gradient(90deg, #0D9488, #2DD4BF); }
+
+  /* Table rows */
+  .tbl-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 28px; border-radius: 22px; background: var(--surface-2);
+    margin-bottom: 16px; font-size: 30px; font-weight: 800;
+  }
+  .tbl-row:last-child { margin-bottom: 0; }
+  .tbl-val { color: var(--accent); }
+
+  /* Myth vs Reality */
+  .split-box {
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .myth-card {
+    padding: 32px; border-radius: 26px;
+    background: rgba(239,68,68,0.12); border: 2px solid rgba(239,68,68,0.35);
+  }
+  .real-card {
+    padding: 32px; border-radius: 26px;
+    background: rgba(20,184,166,0.12); border: 2px solid rgba(20,184,166,0.4);
+  }
+  .box-lbl {
+    font-size: 22px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .myth-card .box-lbl { color: #EF4444; }
+  .real-card .box-lbl { color: #14B8A6; }
+  .box-txt { font-size: 34px; font-weight: 700; line-height: 1.32; color: var(--ink); }
+
+  /* Bottom Bar */
+  .bottom-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 18px; border-top: 1.5px solid var(--border);
+    font-size: 24px; font-weight: 700; color: var(--muted);
+  }
+  .swipe-pill {
+    padding: 14px 30px; border-radius: 999px;
+    background: var(--accent); color: #111114; font-weight: 900; font-size: 24px;
+  }
+  body.light .swipe-pill { color: #FFFFFF; }
+  .cta-grid {
+    display: flex; gap: 18px; width: 100%; margin-top: 16px;
+  }
+  .cta-btn {
+    flex: 1; padding: 24px; border-radius: 24px; text-align: center;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    font-size: 28px; font-weight: 800; color: var(--ink);
+  }
+  .cta-btn.primary { background: var(--accent); border-color: var(--accent); color: #111114; }
+  body.light .cta-btn.primary { color: #FFFFFF; }
+</style>
+</head>
+<body>
+<div class="slide" id="slide"></div>
+<script>
+window.renderSlide = function(data) {
+  document.body.className = data.theme || "";
+  const root = document.getElementById("slide");
+  const avatar = data.mascot_uri || "mascot.png";
+  const topBar = `
+    <div class="top-bar">
+      <div class="brand-chip">
+        <img class="brand-avatar" src="${avatar}" alt="TraderSharad" />
+        <span class="brand-handle">@tradersharad2020</span>
+      </div>
+      <div class="page-pill">${data.page_idx} / ${data.total_pages}</div>
+    </div>`;
+
+  let body = "";
+  if (data.kind === "cover") {
+    body = `
+      <div class="cover-main">
+        <div class="cover-kicker">${data.kicker}</div>
+        <div class="cover-title">${data.title}</div>
+        <div class="cover-sub">${data.sub}</div>
+        <div class="mascot-frame"><img src="${avatar}" alt="TraderSharad mascot" /></div>
+      </div>`;
+  } else if (data.kind === "stat") {
+    body = `
+      <div class="inner-main">
+        <div>
+          <div class="slide-tag">${data.tag || "KEY DATA"}</div>
+          <div class="slide-title">${data.title}</div>
+        </div>
+        <div class="card">
+          <div class="big-num">${data.stat}</div>
+          <div class="body-text">${data.body}</div>
+          ${data.bar_pct ? `<div class="bar-track"><div class="bar-fill" style="width:${data.bar_pct}%"></div></div>` : ""}
+          ${data.note ? `<div class="note-text">${data.note}</div>` : ""}
+        </div>
+      </div>`;
+  } else if (data.kind === "table") {
+    const rows = (data.rows || []).map(r => `<div class="tbl-row"><span>${r[0]}</span><span class="tbl-val">${r[1]}</span></div>`).join("");
+    body = `
+      <div class="inner-main">
+        <div>
+          <div class="slide-tag">${data.tag || "CHEAT SHEET"}</div>
+          <div class="slide-title">${data.title}</div>
+        </div>
+        <div class="card">${rows}</div>
+      </div>`;
+  } else if (data.kind === "myth") {
+    body = `
+      <div class="inner-main">
+        <div>
+          <div class="slide-tag">${data.tag || "MYTH VS REALITY"}</div>
+          <div class="slide-title">${data.title}</div>
+        </div>
+        <div class="split-box">
+          <div class="myth-card"><div class="box-lbl">✗ MYTH</div><div class="box-txt">${data.myth}</div></div>
+          <div class="real-card"><div class="box-lbl">✓ REALITY</div><div class="box-txt">${data.reality}</div></div>
+        </div>
+      </div>`;
+  } else {
+    body = `
+      <div class="cover-main">
+        <div class="mascot-frame" style="width:270px;height:270px;"><img src="${avatar}" alt="TraderSharad" /></div>
+        <div class="cover-title" style="font-size:62px;">${data.title}</div>
+        <div class="cover-sub">${data.sub}</div>
+        <div class="cta-grid">
+          <div class="cta-btn">🔖 Save Cheat Sheet</div>
+          <div class="cta-btn primary">Follow ✓</div>
+        </div>
+      </div>`;
+  }
+
+  const foot = `
+    <div class="bottom-bar">
+      <span>Educational Only • Not SEBI Advice</span>
+      ${data.kind === "cta" ? `<span class="swipe-pill">Send to a Friend ↗</span>` : `<span class="swipe-pill">SWIPE →</span>`}
+    </div>`;
+
+  root.innerHTML = topBar + body + foot;
+};
+</script>
+</body>
+</html>
