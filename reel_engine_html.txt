@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+<title>TraderSharad v4 UI Motion Engine</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font: 'Inter', 'Liberation Sans', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+    --bg: #111114;
+    --surface: #1A1A20;
+    --surface-2: #24242C;
+    --border: rgba(255,255,255,0.10);
+    --ink: #F8FAFC;
+    --muted: #94A3B8;
+    --accent: #FACC15;
+    --accent-soft: rgba(250,204,21,0.14);
+    --teal: #14B8A6;
+    --red: #EF4444;
+    --green: #22C55E;
+    --shadow: 0 28px 70px rgba(0,0,0,0.45), 0 4px 18px rgba(0,0,0,0.28);
+  }
+  body.light {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-2: #EFECE6;
+    --border: rgba(15,23,42,0.09);
+    --ink: #111114;
+    --muted: #64748B;
+    --accent: #0D9488;
+    --accent-soft: rgba(13,148,136,0.12);
+    --shadow: 0 24px 60px rgba(15,23,42,0.10), 0 2px 10px rgba(15,23,42,0.05);
+  }
+  body.cream {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-2: #F3EFE8;
+    --border: rgba(28,25,23,0.10);
+    --ink: #18181B;
+    --muted: #71717A;
+    --accent: #D97706;
+    --accent-soft: rgba(217,119,6,0.12);
+    --shadow: 0 24px 60px rgba(24,24,27,0.09), 0 2px 10px rgba(24,24,27,0.04);
+  }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle ambient grid + glow */
+  .canvas {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    background:
+      radial-gradient(900px 700px at 50% 18%, var(--accent-soft), transparent 70%),
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 72px 72px, 72px 72px, 100% 100%;
+    padding: 0 72px;
+  }
+
+  /* Top Progress Bar */
+  .progress-track {
+    position: absolute; top: 0; left: 0; right: 0; height: 10px;
+    background: rgba(128,128,128,0.22); z-index: 50;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), #FDE047);
+    border-radius: 0 8px 8px 0;
+  }
+  body.light .progress-fill { background: linear-gradient(90deg, #0D9488, #2DD4BF); }
+  body.cream .progress-fill { background: linear-gradient(90deg, #D97706, #F59E0B); }
+
+  /* Header Bar */
+  .header {
+    position: absolute; top: 64px; left: 72px; right: 72px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 14px 26px; border-radius: 999px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    font-size: 26px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .brand-dot {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 6px var(--accent-soft);
+  }
+  .slot-badge {
+    padding: 14px 26px; border-radius: 999px;
+    background: var(--accent); color: #111114;
+    font-size: 24px; font-weight: 800; letter-spacing: 0.06em;
+  }
+  body.light .slot-badge, body.cream .slot-badge { color: #FFFFFF; }
+
+  /* Top Karaoke Caption Pill */
+  .karaoke-wrap {
+    position: absolute; top: 186px; left: 72px; right: 72px;
+    display: flex; justify-content: center; z-index: 20;
+  }
+  .karaoke-pill {
+    max-width: 936px;
+    padding: 24px 38px;
+    border-radius: 28px;
+    background: rgba(17,17,20,0.92);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+    text-align: center;
+    line-height: 1.32;
+    font-size: 40px; font-weight: 800; color: rgba(255,255,255,0.48);
+    letter-spacing: -0.01em;
+  }
+  body.light .karaoke-pill, body.cream .karaoke-pill {
+    background: #111114;
+  }
+  .karaoke-word {
+    display: inline-block; margin: 0 6px;
+    transition: none;
+  }
+  .karaoke-word.past { color: #FFFFFF; }
+  .karaoke-word.active {
+    color: #111114;
+    background: #FACC15;
+    padding: 2px 14px;
+    border-radius: 14px;
+    transform: scale(1.06);
+  }
+
+  /* Hero Title Block */
+  .hero {
+    position: absolute; top: 380px; left: 72px; right: 72px;
+    text-align: center;
+  }
+  .hero-kicker {
+    font-size: 28px; font-weight: 700; color: var(--accent);
+    letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 14px;
+  }
+  .hero-title {
+    font-size: 74px; font-weight: 900; line-height: 1.05;
+    letter-spacing: -0.03em; color: var(--ink);
+  }
+
+  /* Main Interactive Stage Card */
+  .stage {
+    position: absolute; top: 580px; left: 72px; right: 72px; height: 840px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 40px;
+    padding: 46px;
+    box-shadow: var(--shadow);
+    width: 100%;
+  }
+
+  /* Segmented Timeframe Pill Switcher (Ref 1000185193) */
+  .tf-switcher {
+    position: relative; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface-2); border-radius: 999px; padding: 8px;
+    margin-bottom: 34px; border: 1px solid var(--border);
+  }
+  .tf-thumb {
+    position: absolute; top: 8px; left: 8px; bottom: 8px;
+    width: calc(25% - 4px); border-radius: 999px;
+    background: #111114; box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+  }
+  body:not(.light):not(.cream) .tf-thumb { background: var(--accent); }
+  .tf-tab {
+    position: relative; z-index: 2; text-align: center;
+    padding: 18px 0; font-size: 30px; font-weight: 800; color: var(--muted);
+  }
+  .tf-tab.active { color: #FFFFFF; }
+  body:not(.light):not(.cream) .tf-tab.active { color: #111114; }
+
+  /* Chart SVG container */
+  .chart-box {
+    position: relative; height: 470px; width: 100%;
+    border-radius: 26px; background: var(--surface-2);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .rr-banner {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 26px; gap: 20px;
+  }
+  .rr-pill {
+    flex: 1; padding: 22px 28px; border-radius: 22px;
+    font-size: 30px; font-weight: 800; text-align: center;
+  }
+  .rr-sl { background: rgba(239,68,68,0.12); color: #EF4444; border: 1.5px solid rgba(239,68,68,0.3); }
+  .rr-tp { background: rgba(20,184,166,0.12); color: #0D9488; border: 1.5px solid rgba(20,184,166,0.35); }
+  body:not(.light):not(.cream) .rr-tp { color: #2DD4BF; }
+
+  /* 10x10 Dot Matrix (Ref 1000185192) */
+  .matrix-row {
+    display: flex; align-items: center; gap: 44px; margin-bottom: 34px;
+  }
+  .dot-grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 11px;
+    width: 380px; flex-shrink: 0;
+  }
+  .dot {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .dot.lit { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px var(--accent-soft); }
+  .matrix-stat { flex: 1; }
+  .stat-big { font-size: 92px; font-weight: 900; color: var(--accent); line-height: 1; }
+  .stat-lbl { font-size: 30px; font-weight: 700; color: var(--muted); margin-top: 12px; line-height: 1.3; }
+
+  /* Checklist / Timeline Items */
+  .check-list { display: flex; flex-direction: column; gap: 18px; }
+  .check-item {
+    display: flex; align-items: center; gap: 22px;
+    padding: 24px 28px; border-radius: 24px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    font-size: 32px; font-weight: 700; color: var(--ink);
+  }
+  .check-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accent); color: #111114; font-weight: 900; font-size: 28px; flex-shrink: 0;
+  }
+  body.light .check-icon, body.cream .check-icon { color: #FFFFFF; }
+
+  /* Tactile Stepper + Rolling Counter (Ref 1000185191 & 1000185190) */
+  .stepper-card {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 36px; border-radius: 30px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .step-btn {
+    width: 78px; height: 78px; border-radius: 22px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 46px; font-weight: 800; color: var(--ink);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  }
+  .step-val { font-size: 64px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); }
+  .step-sub { font-size: 24px; font-weight: 700; color: var(--muted); text-align: center; }
+
+  .counter-strip {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 32px; border-radius: 26px;
+    background: #111114; color: #FFFFFF; margin-top: 24px;
+  }
+  .counter-num { font-size: 52px; font-weight: 900; color: #FACC15; font-variant-numeric: tabular-nums; }
+  .counter-lbl { font-size: 26px; font-weight: 700; color: #94A3B8; }
+
+  /* Risk Slider (Ref 1000185190) */
+  .slider-wrap { margin: 28px 0 34px; }
+  .slider-labels {
+    display: flex; justify-content: space-between;
+    font-size: 26px; font-weight: 800; margin-bottom: 16px;
+  }
+  .slider-track {
+    position: relative; height: 26px; border-radius: 999px;
+    background: linear-gradient(90deg, #22C55E 0%, #FACC15 52%, #EF4444 100%);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
+  }
+  .slider-knob {
+    position: absolute; top: -17px; left: 0%;
+    width: 60px; height: 60px; border-radius: 50%;
+    background: #FFFFFF; border: 6px solid #111114;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.35);
+    transform: translateX(-50%);
+  }
+
+  /* Poll Card (Ref 1000185191 & 1000185190) */
+  .poll-card {
+    margin-top: 28px;
+    padding: 28px 32px;
+    border-radius: 28px;
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+  }
+  .poll-q { font-size: 28px; font-weight: 800; margin-bottom: 18px; color: var(--ink); }
+  .poll-opts { display: flex; gap: 16px; }
+  .poll-opt {
+    flex: 1; padding: 18px 20px; border-radius: 18px;
+    background: var(--surface); border: 2px solid var(--border);
+    font-size: 26px; font-weight: 800; text-align: center; color: var(--ink);
+  }
+  .poll-opt.selected {
+    background: var(--accent); border-color: var(--accent); color: #111114;
+  }
+  body.light .poll-opt.selected, body.cream .poll-opt.selected { color: #FFFFFF; }
+
+  /* Outro Save + Following Pill (Ref 1000185192) */
+  .outro-bar {
+    position: absolute; bottom: 250px; left: 72px; right: 72px;
+    display: flex; justify-content: center; gap: 22px;
+  }
+  .action-pill {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 22px 38px; border-radius: 999px;
+    background: var(--surface); border: 2px solid var(--border);
+    box-shadow: var(--shadow);
+    font-size: 30px; font-weight: 800; color: var(--ink);
+  }
+  .action-pill.primary {
+    background: var(--accent); border-color: var(--accent); color: #111114;
+  }
+  body.light .action-pill.primary, body.cream .action-pill.primary { color: #FFFFFF; }
+
+  /* Safe Footer Watermark */
+  .footer {
+    position: absolute; bottom: 132px; left: 72px; right: 72px;
+    text-align: center; font-size: 26px; font-weight: 700; color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* Countdown Overlay for Quiz */
+  .quiz-badge {
+    position: absolute; top: 22px; right: 24px;
+    padding: 12px 24px; border-radius: 999px;
+    font-size: 30px; font-weight: 900;
+    background: #111114; color: #FACC15;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  .zone-label {
+    font-size: 22px; font-weight: 800; letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="header">
+    <div class="brand-pill"><span class="brand-dot"></span><span>@tradersharad2020</span></div>
+    <div class="slot-badge" id="slotBadge">RADAR</div>
+  </div>
+
+  <div class="karaoke-wrap">
+    <div class="karaoke-pill" id="karaokeBox"></div>
+  </div>
+
+  <div class="hero" id="heroBlock">
+    <div class="hero-kicker" id="heroKicker">PRE-OPEN RADAR</div>
+    <div class="hero-title" id="heroTitle">3 BIG MISTAKES</div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <div class="outro-bar" id="outroBar">
+    <div class="action-pill" id="savePill">🔖 Saved</div>
+    <div class="action-pill primary" id="followPill">Following ✓</div>
+  </div>
+
+  <div class="footer">@tradersharad2020 &nbsp;•&nbsp; EDUCATIONAL ONLY &nbsp;•&nbsp; NOT SEBI ADVICE</div>
+</div>
+
+<script>
+  let SPEC = null;
+  let CAP_WORDS = [];
+
+  function easeOutCubic(x) {
+    x = Math.max(0, Math.min(1, x));
+    return 1 - Math.pow(1 - x, 3);
+  }
+
+  function easeInOutCubic(x) {
+    x = Math.max(0, Math.min(1, x));
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  function fmtINR(n) {
+    return "₹" + Math.round(n).toLocaleString("en-IN");
+  }
+
+  function buildCandlesSVG(candles, progress, isLight, zoneLabel, ans, showRR) {
+    const W = 840, H = 450, padX = 76, padTop = 70, padBot = 50;
+    const minL = Math.min(...candles.map(c => c[2]));
+    const maxH = Math.max(...candles.map(c => c[1]));
+    const span = Math.max(1, maxH - minL);
+    const mapY = v => padTop + (1 - (v - minL) / span) * (H - padTop - padBot);
+    const cw = 74, gap = 58;
+    const startX = (W - (candles.length * cw + (candles.length - 1) * gap)) / 2;
+
+    const upC = isLight ? "#0D9488" : "#22C55E";
+    const dnC = "#EF4444";
+    const lineC = isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.10)";
+    const resY = mapY(maxH - span * 0.22);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">`;
+    // Grid lines
+    for (let i = 0; i < 4; i++) {
+      const gy = padTop + i * ((H - padTop - padBot) / 3);
+      svg += `<line x1="24" y1="${gy}" x2="${W-24}" y2="${gy}" stroke="${lineC}" stroke-width="2" stroke-dasharray="6,8"/>`;
+    }
+    // Zone band
+    svg += `<rect x="24" y="${resY - 18}" width="${W-48}" height="36" rx="10" fill="${isLight ? 'rgba(13,148,136,0.12)' : 'rgba(250,204,21,0.14)'}"/>`;
+    svg += `<text x="42" y="${resY + 7}" fill="${isLight ? '#0D9488' : '#FACC15'}" font-size="20" font-weight="800" font-family="Inter, sans-serif" letter-spacing="1.5">${zoneLabel || 'KEY ZONE'}</text>`;
+
+    // RR box reveal
+    if (showRR) {
+      const isBuy = ans === "BUY";
+      const rx = startX + (candles.length - 1) * (cw + gap) + cw + 14;
+      const rw = Math.max(70, W - rx - 22);
+      const entryY = mapY(candles[candles.length - 1][3]);
+      if (isBuy) {
+        svg += `<rect x="${rx}" y="${entryY - 110}" width="${rw}" height="110" rx="10" fill="rgba(20,184,166,0.25)" stroke="#14B8A6" stroke-width="2.5"/>`;
+        svg += `<rect x="${rx}" y="${entryY}" width="${rw}" height="50" rx="10" fill="rgba(239,68,68,0.25)" stroke="#EF4444" stroke-width="2.5"/>`;
+      } else {
+        svg += `<rect x="${rx}" y="${entryY - 50}" width="${rw}" height="50" rx="10" fill="rgba(239,68,68,0.25)" stroke="#EF4444" stroke-width="2.5"/>`;
+        svg += `<rect x="${rx}" y="${entryY}" width="${rw}" height="110" rx="10" fill="rgba(20,184,166,0.25)" stroke="#14B8A6" stroke-width="2.5"/>`;
+      }
+    }
+
+    // Candles
+    const n = candles.length;
+    for (let i = 0; i < n; i++) {
+      const lp = easeOutCubic(progress * (n + 0.6) - i);
+      if (lp <= 0.01) continue;
+      const [o, h, l, c] = candles[i];
+      const mid = (o + c) / 2;
+      const co = mid + (o - mid) * lp;
+      const cc = mid + (c - mid) * lp;
+      const ch = mid + (h - mid) * lp;
+      const cl = mid + (l - mid) * lp;
+      const col = c >= o ? upC : dnC;
+      const x = startX + i * (cw + gap);
+      const top = Math.min(mapY(co), mapY(cc));
+      const bot = Math.max(mapY(co), mapY(cc));
+      const bh = Math.max(10, bot - top);
+      svg += `<line x1="${x + cw/2}" y1="${mapY(ch)}" x2="${x + cw/2}" y2="${mapY(cl)}" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`;
+      svg += `<rect x="${x}" y="${top}" width="${cw}" height="${bh}" rx="10" fill="${col}"/>`;
+    }
+    svg += `</svg>`;
+    return svg;
+  }
+
+  window.setupReel = function(spec) {
+    SPEC = spec;
+    CAP_WORDS = (spec.cap_text || "").trim().split(/\s+/).filter(Boolean);
+    document.body.className = spec.theme || "";
+    document.getElementById("slotBadge").textContent = spec.badge_short || "REEL";
+    document.getElementById("heroKicker").textContent = spec.kicker || spec.badge;
+    document.getElementById("heroTitle").textContent = spec.cover_l1 + " · " + spec.cover_l2;
+    window.renderAt(0.0, 20.0);
+  };
+
+  window.renderAt = function(t, dur) {
+    if (!SPEC) return;
+    const p = Math.max(0, Math.min(1, t / Math.max(0.1, dur)));
+    document.getElementById("progressFill").style.width = (p * 100).toFixed(2) + "%";
+
+    // Karaoke phrase window (7 words per line max, active word yellow pill)
+    const activeIdx = Math.min(CAP_WORDS.length - 1, Math.floor(p * CAP_WORDS.length));
+    const winSize = 6;
+    const startIdx = Math.floor(activeIdx / winSize) * winSize;
+    const slice = CAP_WORDS.slice(startIdx, startIdx + winSize);
+    const kHtml = slice.map((w, i) => {
+      const gi = startIdx + i;
+      const cls = gi < activeIdx ? "karaoke-word past" : (gi === activeIdx ? "karaoke-word active" : "karaoke-word");
+      return `<span class="${cls}">${w}</span>`;
+    }).join(" ");
+    document.getElementById("karaokeBox").innerHTML = kHtml;
+
+    // Subtle hero entrance
+    const heroIn = easeOutCubic(Math.min(1, t / 0.65));
+    const hb = document.getElementById("heroBlock");
+    hb.style.opacity = (0.15 + 0.85 * heroIn).toFixed(3);
+    hb.style.transform = `translateY(${((1 - heroIn) * 26).toFixed(1)}px)`;
+
+    // Outro pills pop near the end
+    const ob = document.getElementById("outroBar");
+    const outroP = easeOutCubic((p - 0.78) / 0.14);
+    ob.style.opacity = p > 0.78 ? outroP.toFixed(3) : "0";
+    ob.style.transform = `translateY(${((1 - outroP) * 34).toFixed(1)}px) scale(${(0.92 + 0.08 * outroP).toFixed(3)})`;
+
+    const stage = document.getElementById("stage");
+    const mode = SPEC.mode;
+
+    if (mode === "radar") {
+      // 10x10 Dot Matrix + Animated Check List (Ref 1000185192)
+      const litCount = Math.round(easeOutCubic(Math.min(1, p * 1.9)) * (SPEC.matrix_pct || 38));
+      let dots = "";
+      for (let i = 0; i < 100; i++) {
+        dots += `<div class="dot ${i < litCount ? 'lit' : ''}"></div>`;
+      }
+      const lines = (SPEC.body || "").split("\n");
+      const listHtml = lines.map((ln, idx) => {
+        const lp = easeOutCubic((p - 0.18 - idx * 0.14) / 0.16);
+        const op = (0.2 + 0.8 * lp).toFixed(3);
+        const tx = ((1 - lp) * 28).toFixed(1);
+        return `<div class="check-item" style="opacity:${op};transform:translateX(${tx}px)">
+          <div class="check-icon">${idx + 1}</div><div>${ln}</div>
+        </div>`;
+      }).join("");
+      stage.innerHTML = `<div class="card">
+        <div class="matrix-row">
+          <div class="dot-grid">${dots}</div>
+          <div class="matrix-stat">
+            <div class="stat-big">${litCount}%</div>
+            <div class="stat-lbl">${SPEC.matrix_lbl || 'Traders lose in first 15 min'}</div>
+          </div>
+        </div>
+        <div class="check-list">${listHtml}</div>
+      </div>`;
+
+    } else if (mode === "quiz") {
+      // Sliding 4H/1H/15m/5m switcher + SVG chart + RR box + poll (Ref 1000185193)
+      const tfs = ["4H", "1H", "15m", "5m"];
+      const activeTf = Math.min(3, Math.floor(p * 4));
+      const thumbLeft = easeInOutCubic(Math.min(1, p * 4)) * 75;
+      const tfHtml = tfs.map((tf, i) => `<div class="tf-tab ${i === activeTf ? 'active' : ''}">${tf}</div>`).join("");
+      const showAns = p >= 0.62;
+      let badgeTxt = "BUY OR SELL?";
+      let badgeCol = "#111114";
+      let badgeFg = "#FACC15";
+      if (p >= 0.40 && p < 0.62) {
+        const cnt = Math.max(1, 3 - Math.floor((p - 0.40) / 0.073));
+        badgeTxt = `DECIDE • ${cnt}`;
+      } else if (showAns) {
+        badgeTxt = `ANS: ${SPEC.answer}`;
+        badgeCol = SPEC.answer === "BUY" ? "#14B8A6" : (SPEC.answer === "SELL" ? "#EF4444" : "#F59E0B");
+        badgeFg = "#FFFFFF";
+      }
+      const chartSvg = buildCandlesSVG(SPEC.candles || [], Math.min(1, p * 1.9), true, SPEC.level, SPEC.answer, showAns);
+      stage.innerHTML = `<div class="card">
+        <div class="tf-switcher">
+          <div class="tf-thumb" style="left:calc(8px + ${(activeTf * 25).toFixed(1)}%)"></div>
+          ${tfHtml}
+        </div>
+        <div class="chart-box">
+          ${chartSvg}
+          <div class="quiz-badge" style="background:${badgeCol};color:${badgeFg}">${badgeTxt}</div>
+        </div>
+        <div class="rr-banner">
+          <div class="rr-pill rr-sl">Small SL</div>
+          <div class="rr-pill rr-tp">${showAns ? SPEC.why : 'Big Target (1:3)'}</div>
+        </div>
+      </div>`;
+
+    } else if (mode === "blueprint") {
+      // Tactile 0.01 lot stepper + rolling counter + SVG SMC diagram (Ref 1000185191 & 1000185190)
+      const lotStep = p < 0.28 ? 0.01 : (p < 0.56 ? 0.10 : 1.00);
+      const valNow = easeOutCubic(Math.min(1, p * 1.45)) * 400000 * (lotStep === 0.01 ? 1 : (lotStep === 0.10 ? 10 : 100));
+      const chartSvg = buildCandlesSVG(SPEC.candles || [], Math.min(1, p * 1.8), true, SPEC.cover_l2, "BUY", p > 0.55);
+      stage.innerHTML = `<div class="card">
+        <div class="stepper-card">
+          <div class="step-btn">−</div>
+          <div>
+            <div class="step-val">${SPEC.rule}</div>
+            <div class="step-sub">${SPEC.why}</div>
+          </div>
+          <div class="step-btn">+</div>
+        </div>
+        <div class="chart-box" style="height:380px">${chartSvg}</div>
+        <div class="counter-strip">
+          <div class="counter-lbl">Example Exposure (${lotStep.toFixed(2)} lot)</div>
+          <div class="counter-num">${fmtINR(valNow)}</div>
+        </div>
+      </div>`;
+
+    } else {
+      // Trader Reality POV: Animated Risk Slider + Poll Card (Ref 1000185190)
+      const sliderP = p < 0.5 ? easeInOutCubic(p * 2) * 88 : 88 - easeInOutCubic((p - 0.5) * 2) * 70;
+      const riskLabel = sliderP < 32 ? "LOW RISK (1%)" : (sliderP < 65 ? "EMOTIONAL ZONE" : "ACCOUNT BLOWN");
+      const riskColor = sliderP < 32 ? "#22C55E" : (sliderP < 65 ? "#FACC15" : "#EF4444");
+      const lines = (SPEC.body || "").split("\n");
+      const pollActive = p > 0.68 ? 1 : -1;
+      stage.innerHTML = `<div class="card">
+        <div style="text-align:center;font-size:38px;font-weight:900;color:${riskColor};margin-bottom:10px">${riskLabel}</div>
+        <div class="slider-wrap">
+          <div class="slider-labels">
+            <span style="color:#22C55E">Low</span>
+            <span style="color:#FACC15">Medium</span>
+            <span style="color:#EF4444">High</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-knob" style="left:${sliderP.toFixed(2)}%"></div>
+          </div>
+        </div>
+        <div class="check-list" style="margin-bottom:20px">
+          ${lines.map((ln, idx) => {
+            const lp = easeOutCubic((p - 0.12 - idx * 0.12) / 0.16);
+            return `<div class="check-item" style="opacity:${(0.25 + 0.75 * lp).toFixed(3)}">
+              <div class="check-icon">!</div><div>${ln}</div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="poll-card">
+          <div class="poll-q">Sach batao, aisa hota hai?</div>
+          <div class="poll-opts">
+            <div class="poll-opt ${pollActive === 0 ? 'selected' : ''}">Haan, roz hota hai</div>
+            <div class="poll-opt ${pollActive === 1 ? 'selected' : ''}">Rule follow karta hoon</div>
+          </div>
+        </div>
+      </div>`;
+    }
+  };
+</script>
+</body>
+</html>
