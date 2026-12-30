@@ -1,16 +1,16 @@
-name: Daily Instagram Reel Pipeline
+name: Daily 4 Instagram Reels Pipeline
 
 on:
   schedule:
-    # 12:30 UTC = 6:00 PM IST daily
-    - cron: "30 12 * * *"
+    # 00:30 UTC = 6:00 AM IST daily (ready BEFORE the 8:30 AM IST News Reel!)
+    - cron: "30 0 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build_and_send_reel:
+  build_and_release_4_reels:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,50 +24,23 @@ jobs:
       - name: Install system fonts and ffmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-liberation jq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation jq
 
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Render Reel MP4 + Cover PNG + Metadata
+      - name: Render 4 Daily Reels + Covers + Manifest
         run: python render_reel.py
 
-      - name: Create Public GitHub Release & POST to Make.com Webhook
+      - name: Create Public GitHub Release (Direct MP4/PNG URLs for Uplika)
         env:
           GH_TOKEN: ${{ github.token }}
-          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
         run: |
-          TAG="reel-$(date -u +%Y%m%d-%H%M%S)"
-          MP4_PATH=$(jq -r '.mp4_path' out/metadata.json)
-          COVER_PATH=$(jq -r '.cover_path' out/metadata.json)
-          FILENAME=$(jq -r '.filename' out/metadata.json)
-          CAPTION=$(jq -r '.caption' out/metadata.json)
-
-          gh release create "$TAG" "$MP4_PATH" "$COVER_PATH" \
-            --title "Daily Reel $TAG" \
-            --notes "Automated Reel asset release for @tradersharad2020"
-
-          ASSETS_JSON=$(gh release view "$TAG" --json assets)
-          VIDEO_URL=$(echo "$ASSETS_JSON" | jq -r '.assets[] | select(.name | endswith(".mp4")) | .url')
-          COVER_URL=$(echo "$ASSETS_JSON" | jq -r '.assets[] | select(.name | endswith(".png")) | .url')
-
-          echo "VIDEO_URL=$VIDEO_URL"
-          echo "COVER_URL=$COVER_URL"
-
-          PAYLOAD=$(jq -n \
-            --arg caption "$CAPTION" \
-            --arg video_url "$VIDEO_URL" \
-            --arg cover_url "$COVER_URL" \
-            --arg filename "$FILENAME" \
-            '{caption: $caption, video_url: $video_url, cover_url: $cover_url, filename: $filename}')
-
-          HTTP_CODE=$(curl -sS -o /tmp/make_resp.txt -w "%{http_code}" \
-            -X POST "$MAKE_WEBHOOK_URL" \
-            -H "Content-Type: application/json" \
-            -d "$PAYLOAD")
-
-          echo "Make.com HTTP Status: $HTTP_CODE"
-          cat /tmp/make_resp.txt
-          test "$HTTP_CODE" -ge 200 -a "$HTTP_CODE" -lt 300
+          TAG="reels-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" out/*.mp4 out/*.png out/batch_manifest.json \
+            --title "Daily 4 Reels $TAG" \
+            --notes "4 automated daily Reels (08:30, 13:00, 17:00, 19:00 IST) ready for Uplika direct Instagram publishing on @tradersharad2020"
+          echo "RELEASE_TAG=$TAG"
+          gh release view "$TAG" --json url,assets
