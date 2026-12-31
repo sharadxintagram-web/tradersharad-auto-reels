@@ -80,13 +80,16 @@ def gemini_tts_voice(text, out_wav, voice_name="Puck", style_hint=""):
 async def tts_to_audio(text, out_path, slot_key="r2_quiz"):
     voice_name, style_hint = GEMINI_VOICES.get(slot_key, ("Puck", ""))
     wav_try = out_path.rsplit(".", 1)[0] + f"_{voice_name.lower()}.wav"
-    try:
-        if gemini_tts_voice(text, wav_try, voice_name=voice_name, style_hint=style_hint):
-            return wav_try, f"gemini:{voice_name}"
-    except Exception as e:
-        print(f"[TTS WARN] Gemini TTS '{voice_name}' failed, falling back to edge-tts: {e}")
-
-    print(f"[TTS WARN] GEMINI_API_KEY missing or unavailable — using edge-tts ({EDGE_FALLBACK_VOICE})")
+    api_key_present = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    if api_key_present:
+        try:
+            if gemini_tts_voice(text, wav_try, voice_name=voice_name, style_hint=style_hint):
+                return wav_try, f"gemini:{voice_name}"
+            print(f"::warning::Gemini TTS '{voice_name}' returned no audio for {slot_key}; falling back to edge-tts")
+        except Exception as e:
+            print(f"::warning::Gemini TTS '{voice_name}' failed for {slot_key}, falling back to edge-tts: {e}")
+    else:
+        print(f"::warning::GEMINI_API_KEY is not set; using edge-tts ({EDGE_FALLBACK_VOICE}) for {slot_key}")
     import edge_tts
     comm = edge_tts.Communicate(text=text, voice=EDGE_FALLBACK_VOICE, rate="+12%")
     await comm.save(out_path)
@@ -243,12 +246,12 @@ def build_daily_specs(now):
 
     # 365-Day Trading Challenge (Starts 2027-01-01 = Day 1/365, auto-increments every day!)
     challenge_start = dt.date(2027, 1, 1)
-    day_num = max(1, (now.date() - challenge_start).days + 1)
+    day_num = min(365, max(1, (now.date() - challenge_start).days + 1))
 
     challenge_lessons = [
         ("MARKET BASICS", "Buy low, sell high\nNot random guessing\nProtect capital first",
          "Day {d} of 365: Trading starts with protecting capital, not chasing quick profit.",
-         "आज ट्रेडिंग सीखने का दिन {d} है और हम पूरे एक साल तक रोज़ एक नया नियम सीखेंगे। पहला सबक: मार्केट में पैसा कमाने से पहले पैसा बचाना सीखो। पहले दिन ही डबल करने के पीछे मत भागो। फॉलो करो।"),
+         "आज ट्रेडिंग सीखने का दिन {d} है और हम पूरे एक साल तक रोज़ एक नियम सीखेंगे। सबसे बड़ा सबक: मार्केट में पैसा कमाने से पहले पैसा बचाना सीखो। एक ही दिन में डबल करने के पीछे मत भागो। फॉलो करो।"),
         ("RISK 1% RULE", "Max 1% risk per trade\n10 losses = still alive\nSurvival beats ego",
          "Day {d} of 365: Never risk more than 1 percent on a single trade.",
          "आज ट्रेडिंग सीखने का दिन {d} है। एक ट्रेड में अपने कुल कैपिटल का एक प्रतिशत से ज़्यादा रिस्क कभी मत लो। इससे लगातार दस लॉस के बाद भी आप गेम में बने रहोगे। सेव कर लो।"),
@@ -302,7 +305,7 @@ def build_daily_specs(now):
             "key": "r1_news", "slot_ist": "08:30", "theme": "", "badge_short": f"RADAR • {ds}",
             "badge": f"PRE-OPEN RADAR | {ds}", "kicker": "PRE-OPEN RADAR",
             "title": f"{n_l1} — {n_l2}", "cover_l1": n_l1, "cover_l2": n_l2,
-            "mode": "radar", "body": n_body, "cap_text": n_cap, "vo": n_vo,
+            "mode": "radar", "body": n_body, "cap_text": n_vo, "vo": n_vo,
             "matrix_pct": n_pct, "matrix_lbl": n_mlbl,
             "caption": f"{n_l1}: {n_l2}!\n\n{n_body}\n\nSave & share with a trader friend.\n\n#nifty50 #stockmarketindia #intradaytrading #tradingdiscipline #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
         },
@@ -311,7 +314,7 @@ def build_daily_specs(now):
             "badge": "LIVE TRAP QUIZ | BUY OR SELL?", "kicker": "MULTI-TIMEFRAME QUIZ",
             "title": f"{q_t} ({q_lvl})", "cover_l1": q_t, "cover_l2": q_lvl,
             "mode": "quiz", "level": q_lvl, "answer": q_ans, "why": q_why,
-            "candles": q_cand, "cap_text": q_cap, "vo": q_vo,
+            "candles": q_cand, "cap_text": q_vo, "vo": q_vo,
             "caption": f"Chart Quiz: {q_t} ({q_lvl})\n\nComment your answer BEFORE the reveal & challenge a trader friend!\n\n#priceaction #chartquiz #stockmarketindia #nifty50 #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
         },
         {
@@ -319,14 +322,14 @@ def build_daily_specs(now):
             "badge": "X VS Y | 20-SEC SERIES", "kicker": "20-SECOND COMPARISON",
             "title": f"{s_l1} — {s_l2}", "cover_l1": s_l1, "cover_l2": s_l2,
             "mode": "blueprint", "rule": s_rule, "why": s_why,
-            "candles": s_cand, "cap_text": s_cap, "vo": s_vo,
+            "candles": s_cand, "cap_text": s_vo, "vo": s_vo,
             "caption": f"20-Second Comparison: {s_l1}\n\n{s_rule}\n{s_why}\n\nSave karo & comment next comparison you want!\n\n#smartmoneyconcepts #priceaction #stockmarketindia #tradingstrategy #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
         },
         {
             "key": "r4_pov", "slot_ist": "19:00", "theme": "", "badge_short": f"DAY {day_num}/365",
             "badge": f"365-DAY CHALLENGE | DAY {day_num}", "kicker": "1-YEAR TRADING SERIES",
             "title": f"{p_l1} — {p_l2}", "cover_l1": p_l1, "cover_l2": p_l2,
-            "mode": "pov", "body": p_body, "cap_text": p_cap, "vo": p_vo,
+            "mode": "pov", "body": p_body, "cap_text": p_vo, "vo": p_vo,
             "caption": f"{p_l1}: {p_l2} (1-Year Trading Challenge)\n\n{p_body}\n\nFollow @tradersharad2020 to learn trading step-by-step for 365 days!\n\n#tradingchallenge #stockmarketindia #tradingdiscipline #priceaction #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
         },
     ]
@@ -356,24 +359,24 @@ def render_one(page, spec, date_slug, vo_path, voice_used):
         "ffmpeg", "-y",
         "-f", "image2pipe", "-vcodec", "png", "-r", str(FPS), "-i", "-",
         "-i", vo_path, "-i", sfx_path,
-        "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]",
+        "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]",
         "-map", "0:v:0", "-map", "[aout]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
         "-t", f"{dur:.2f}", mp4_path,
     ]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-
-    for fi in range(total_frames):
-        t = fi / FPS
-        page.evaluate("args => window.renderAt(args.t, args.dur)", {"t": t, "dur": dur})
-        png_bytes = page.screenshot(type="png")
-        proc.stdin.write(png_bytes)
-
-    proc.stdin.close()
-    err = proc.stderr.read()
-    ret = proc.wait()
-    for tmp in (mp3_path, vo_path, sfx_path):
+    err_path = f"{OUT_DIR}/{key}_ffmpeg.log"
+    with open(err_path, "wb") as err_f:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=err_f)
+        for fi in range(total_frames):
+            t = fi / FPS
+            page.evaluate("args => window.renderAt(args.t, args.dur)", {"t": t, "dur": dur})
+            png_bytes = page.screenshot(type="png")
+            proc.stdin.write(png_bytes)
+        proc.stdin.close()
+        ret = proc.wait()
+    err = Path(err_path).read_bytes() if os.path.exists(err_path) else b""
+    for tmp in (mp3_path, vo_path, sfx_path, err_path):
         if os.path.exists(tmp):
             os.remove(tmp)
     if ret != 0:
