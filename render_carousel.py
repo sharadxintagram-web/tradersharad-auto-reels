@@ -17,7 +17,7 @@ def today_ist():
     return dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
 
 
-def build_carousel_pool():
+def build_carousel_pool(year=2027):
     return [
         {
             "key": "sl_recovery_math",
@@ -68,7 +68,7 @@ def build_carousel_pool():
             "key": "trading_myths_vs_reality",
             "theme": "light",
             "title": "5 Trading Myths vs Reality",
-            "caption": "Jo galtiyan 90% naye traders 2026 mein bhi repeat kar rahe hain!\n\nHar myth ke peeche ki asli sachai swipe karke dekho.\n\nComment mein likho kaun sa myth aapne pehle mana tha!\n\n#tradingmyths #tradingpsychology #stockmarketindia #intradaytrading #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
+            "caption": f"Jo galtiyan 90% naye traders {year} mein bhi repeat kar rahe hain!\n\nHar myth ke peeche ki asli sachai swipe karke dekho.\n\nComment mein likho kaun sa myth aapne pehle mana tha!\n\n#tradingmyths #tradingpsychology #stockmarketindia #intradaytrading #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
             "slides": [
                 {"kind": "cover", "kicker": "REALITY CHECK", "title": "5 Trading Myths Jo Capital Jalate Hain", "sub": "Red = Jo sab sochte hain • Teal = Jo market karta hai"},
                 {"kind": "myth", "tag": "MYTH #1", "title": "Indicators Ka Khel", "myth": "Zyada indicators = zyada accurate entry signal.", "reality": "Clean price action + key liquidity levels hi kaafi hain."},
@@ -129,7 +129,7 @@ def build_carousel_pool():
 
 def main():
     now = today_ist()
-    pool = build_carousel_pool()
+    pool = build_carousel_pool(now.year)
     chosen = pool[now.toordinal() % len(pool)]
     slides = chosen["slides"]
     total = len(slides)
