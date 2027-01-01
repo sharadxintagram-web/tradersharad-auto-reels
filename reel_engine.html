@@ -270,6 +270,28 @@
   .cmp-title { font-size: 40px; font-weight: 900; color: var(--ink); line-height: 1.1; }
   .cmp-sub { font-size: 24px; font-weight: 700; color: var(--muted); margin-top: 10px; line-height: 1.25; }
 
+  /* Minimal 2-Stick-Figure Lesson Stage (@thequietfixx 13s format) */
+  .stick-card {
+    background: #FFFFFF; color: #111114;
+    border: 2px solid rgba(17,17,20,0.08);
+    border-radius: 44px; padding: 48px 40px 42px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.18);
+    text-align: center;
+  }
+  .stick-stage {
+    width: 100%; height: 420px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 12px 0 22px;
+  }
+  .stick-rule {
+    display: inline-block; padding: 20px 36px;
+    border-radius: 999px; background: #111114; color: #FACC15;
+    font-size: 32px; font-weight: 900; letter-spacing: -0.01em;
+  }
+  .stick-sub {
+    margin-top: 18px; font-size: 28px; font-weight: 700; color: #52525B;
+  }
+
   .counter-strip {
     display: flex; align-items: center; justify-content: space-between;
     padding: 24px 32px; border-radius: 26px;
@@ -462,6 +484,71 @@
     return svg;
   }
 
+  function buildStickmanSVG(p, leftLbl, rightLbl, leftBubble, rightBubble) {
+    const W = 820, H = 400;
+    const bounceA = Math.sin(p * Math.PI * 6) * 8;
+    const nodB = Math.sin(p * Math.PI * 2) * 3;
+    const showBubbleA = p >= 0.05 && p < 0.65;
+    const showBubbleB = p >= 0.42;
+    const opA = showBubbleA ? 1 : 0.25;
+    const opB = showBubbleB ? 1 : 0.0;
+    const scaleB = showBubbleB ? (0.9 + 0.1 * easeOutCubic((p - 0.42) / 0.18)) : 0.85;
+    const groundY = 330;
+    const ax = 225, bx = 595;
+    const aArm = -22 + Math.sin(p * Math.PI * 8) * 18;
+    const bArm = 18;
+
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <!-- Ground line -->
+      <line x1="70" y1="${groundY}" x2="${W-70}" y2="${groundY}" stroke="#E4E4E7" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- Left Stick Figure (Impulsive / Mistake) -->
+      <g transform="translate(${ax}, ${bounceA.toFixed(1)})">
+        <circle cx="0" cy="175" r="28" fill="none" stroke="#EF4444" stroke-width="9"/>
+        <line x1="0" y1="203" x2="0" y2="275" stroke="#EF4444" stroke-width="9" stroke-linecap="round"/>
+        <!-- Arms waving anxiously -->
+        <line x1="0" y1="224" x2="-48" y2="${(212 + aArm).toFixed(1)}" stroke="#EF4444" stroke-width="9" stroke-linecap="round"/>
+        <line x1="0" y1="224" x2="48" y2="${(208 - aArm).toFixed(1)}" stroke="#EF4444" stroke-width="9" stroke-linecap="round"/>
+        <!-- Legs -->
+        <line x1="0" y1="275" x2="-34" y2="${groundY}" stroke="#EF4444" stroke-width="9" stroke-linecap="round"/>
+        <line x1="0" y1="275" x2="34" y2="${groundY}" stroke="#EF4444" stroke-width="9" stroke-linecap="round"/>
+        <text x="0" y="370" text-anchor="middle" fill="#EF4444" font-size="24" font-weight="900" font-family="Inter, Noto Sans Devanagari, sans-serif">${leftLbl}</text>
+      </g>
+
+      <!-- Left Speech Bubble -->
+      <g opacity="${opA.toFixed(2)}">
+        <rect x="75" y="42" width="300" height="72" rx="22" fill="#FEF2F2" stroke="#EF4444" stroke-width="3.5"/>
+        <polygon points="210,114 240,114 225,134" fill="#FEF2F2" stroke="#EF4444" stroke-width="3.5"/>
+        <rect x="208" y="108" width="34" height="10" fill="#FEF2F2"/>
+        <text x="225" y="87" text-anchor="middle" fill="#B91C1C" font-size="24" font-weight="800" font-family="Inter, Noto Sans Devanagari, sans-serif">${leftBubble}</text>
+      </g>
+
+      <!-- Center VS divider -->
+      <text x="${W/2}" y="255" text-anchor="middle" fill="#A1A1AA" font-size="28" font-weight="900" font-family="Inter, sans-serif">VS</text>
+
+      <!-- Right Stick Figure (Calm / Disciplined) -->
+      <g transform="translate(${bx}, ${nodB.toFixed(1)})">
+        <circle cx="0" cy="175" r="28" fill="none" stroke="#111114" stroke-width="9"/>
+        <line x1="0" y1="203" x2="0" y2="275" stroke="#111114" stroke-width="9" stroke-linecap="round"/>
+        <!-- Calm grounded arms -->
+        <line x1="0" y1="224" x2="-42" y2="${246 + bArm}" stroke="#111114" stroke-width="9" stroke-linecap="round"/>
+        <line x1="0" y1="224" x2="42" y2="${246 + bArm}" stroke="#111114" stroke-width="9" stroke-linecap="round"/>
+        <!-- Legs -->
+        <line x1="0" y1="275" x2="-28" y2="${groundY}" stroke="#111114" stroke-width="9" stroke-linecap="round"/>
+        <line x1="0" y1="275" x2="28" y2="${groundY}" stroke="#111114" stroke-width="9" stroke-linecap="round"/>
+        <text x="0" y="370" text-anchor="middle" fill="#0D9488" font-size="24" font-weight="900" font-family="Inter, Noto Sans Devanagari, sans-serif">${rightLbl}</text>
+      </g>
+
+      <!-- Right Speech Bubble -->
+      <g opacity="${opB.toFixed(2)}" transform="translate(${bx}, 78) scale(${scaleB.toFixed(3)}) translate(${-bx}, -78)">
+        <rect x="445" y="42" width="300" height="72" rx="22" fill="#F0FDFA" stroke="#0D9488" stroke-width="3.5"/>
+        <polygon points="580,114 610,114 595,134" fill="#F0FDFA" stroke="#0D9488" stroke-width="3.5"/>
+        <rect x="578" y="108" width="34" height="10" fill="#F0FDFA"/>
+        <text x="595" y="87" text-anchor="middle" fill="#0F766E" font-size="24" font-weight="800" font-family="Inter, Noto Sans Devanagari, sans-serif">${rightBubble}</text>
+      </g>
+    </svg>`;
+  }
+
   window.setupReel = function(spec) {
     SPEC = spec;
     CAP_WORDS = (spec.cap_text || "").trim().split(/\s+/).filter(Boolean);
@@ -504,7 +591,22 @@
     const stage = document.getElementById("stage");
     const mode = SPEC.mode;
 
-    if (mode === "radar") {
+    if (mode === "stickman") {
+      // Minimal 13-sec Two Stick Figures lesson (@thequietfixx format)
+      const svg = buildStickmanSVG(
+        p,
+        SPEC.left_lbl || "MOST TRADERS",
+        SPEC.right_lbl || "PRO TRADER",
+        SPEC.left_bubble || "Trade now!",
+        SPEC.right_bubble || "Wait for plan."
+      );
+      stage.innerHTML = `<div class="stick-card">
+        <div class="stick-stage">${svg}</div>
+        <div class="stick-rule">${SPEC.rule || "1 Rule Wins Long-Term"}</div>
+        <div class="stick-sub">${SPEC.why || "Save & follow for daily 13s lessons"}</div>
+      </div>`;
+
+    } else if (mode === "radar") {
       // 10x10 Dot Matrix + Animated Check List (Ref 1000185192)
       const litCount = Math.round(easeOutCubic(Math.min(1, p * 1.9)) * (SPEC.matrix_pct || 38));
       let dots = "";
