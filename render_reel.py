@@ -20,7 +20,7 @@ TEMPLATE_PATH = Path(__file__).resolve().parent / "reel_engine.html"
 
 # Slot-matched natural Gemini TTS voices (Puck locked as favorite + contextual match)
 GEMINI_VOICES = {
-    "r1_news": ("Charon", "Crisp, informative morning market news anchor in fluent natural Hindi, energetic moderate pace."),
+    "r1_news": ("Orus", "Calm, crisp, minimal Hindi storyteller delivering a punchy 13-second lesson with clean pauses."),
     "r2_quiz": ("Puck", "Upbeat, engaging, natural Hindi creator asking a live trading quiz question, crisp pauses."),
     "r3_smc": ("Puck", "Clear, friendly, upbeat Hindi trading educator explaining a chart blueprint smoothly."),
     "r4_pov": ("Orus", "Calm, grounded, firm Hindi storyteller sharing real trader psychology with warmth."),
@@ -130,6 +130,39 @@ def make_sfx_bed(dur, out_wav, style="dark"):
 def build_daily_specs(now):
     d = now.toordinal()
     ds = now.strftime("%b %d").upper()
+
+    # 13-Second Two Stick-Figures Lesson Series (@thequietfixx style)
+    stickman_pool = [
+        ("FOMO VS PATIENCE", "1 TINY LESSON", "MOST TRADERS", "PRO TRADER",
+         "Bhai jaldi buy kar!", "Setup aane do.", "Chasing = SL Hit",
+         "Wait for your level, never chase",
+         "दो ट्रेडर्स की कहानी तेरह सेकंड में। एक चलता है फोमो में और हाई पर बाय करता है। दूसरा शांति से अपने लेवल का इंतज़ार करता है। असली पैसा इंतज़ार में बनता है। सेव करो।"),
+        ("BIG LOSS VS 1%", "1 TINY LESSON", "EMOTIONAL", "DISCIPLINED",
+         "Loss recover karunga!", "1% risk, done.", "Survival Beats Ego",
+         "Cut losers fast, come back tomorrow",
+         "एक लॉस के बाद एक ट्रेडर डबल लॉट मारता है और अकाउंट साफ करता है। दूसरा एक प्रतिशत रिस्क पर स्क्रीन बंद कर देता है। गेम में टिके रहना सबसे बड़ी जीत है।"),
+        ("10 TRADES VS 2", "1 TINY LESSON", "OVERTRADER", "SNIPER",
+         "Aur ek trade leta hoon", "2 clean trades max", "Quality > Quantity",
+         "Overtrading pays brokers, not you",
+         "एक दिन में दस ट्रेड लेने वाला ब्रोकर को अमीर बनाता है। सिर्फ़ दो साफ़ सेटअप लेने वाला खुद का अकाउंट बढ़ाता है। कम ट्रेड करो, बेहतर कमाओ।"),
+        ("WICK VS CLOSE", "1 TINY LESSON", "IMPATIENT", "PATIENT",
+         "Breakout ho gaya!", "Close ka wait karo", "Candle Close Wins",
+         "Long wicks trap early entries",
+         "पहला ट्रेडर सिर्फ़ लंबी विक देखकर कूद जाता है और फंस जाता है। दूसरा कैंडल क्लोज़ का इंतज़ार करता है और असली मूव पकड़ता है। सेव करो।"),
+        ("HOPE VS STOP-LOSS", "1 TINY LESSON", "NO SL", "WITH SL",
+         "Wapas upar aa jayega", "SL pehle laga diya", "SL = Safety Belt",
+         "Never hope a losing trade back",
+         "बिना स्टॉप लॉस वाला ट्रेडर उम्मीद पर बैठा रहता है और बड़ा लॉस खाता है। स्टॉप लॉस वाला ट्रेडर छोटा लॉस लेकर अगला साफ ट्रेड पकड़ता है।"),
+        ("SCREEN VS RULE", "1 TINY LESSON", "GAMBLER", "TRADER",
+         "Aaj double karna hai", "Rule follow karunga", "Process > Profit",
+         "Boring discipline builds consistency",
+         "गैंबलर रोज़ डबल करने का सपना देखता है। असली ट्रेडर रोज़ एक ही बोरिंग नियम दोहराता है। एक साल बाद वही आगे निकलता है।"),
+        ("TIP VS CHART", "1 TINY LESSON", "FOLLOWER", "THINKER",
+         "Telegram pe call aaya", "Apna chart dekho", "Own Your Entry",
+         "Borrowed conviction exits in panic",
+         "जो दूसरों की टिप पर ट्रेड लेता है, वह डर के सबसे पहले लॉस में निकलता है। जो खुद का चार्ट पढ़कर घुसता है, वही टारगेट तक टिकता है।"),
+    ]
+    st_l1, st_l2, st_ll, st_rl, st_lb, st_rb, st_rule, st_why, st_vo = stickman_pool[d % len(stickman_pool)]
 
     news_pool = [
         ("9:15 SE PEHLE", "3 BIG MISTAKES", "Gap chase mat karo\nStop loss level pehle mark karo\nDollar & Crude trend check karo",
@@ -302,12 +335,13 @@ def build_daily_specs(now):
 
     return [
         {
-            "key": "r1_news", "slot_ist": "08:30", "theme": "", "badge_short": f"RADAR • {ds}",
-            "badge": f"PRE-OPEN RADAR | {ds}", "kicker": "PRE-OPEN RADAR",
-            "title": f"{n_l1} — {n_l2}", "cover_l1": n_l1, "cover_l2": n_l2,
-            "mode": "radar", "body": n_body, "cap_text": n_vo, "vo": n_vo,
-            "matrix_pct": n_pct, "matrix_lbl": n_mlbl,
-            "caption": f"{n_l1}: {n_l2}!\n\n{n_body}\n\nSave & share with a trader friend.\n\n#nifty50 #stockmarketindia #intradaytrading #tradingdiscipline #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
+            "key": "r1_news", "slot_ist": "08:30", "theme": "cream", "badge_short": "13s LESSON",
+            "badge": f"13-SEC STORY | {ds}", "kicker": st_l2,
+            "title": st_l1, "cover_l1": st_l1, "cover_l2": st_rule,
+            "mode": "stickman", "left_lbl": st_ll, "right_lbl": st_rl,
+            "left_bubble": st_lb, "right_bubble": st_rb,
+            "rule": st_rule, "why": st_why, "cap_text": st_vo, "vo": st_vo,
+            "caption": f"{st_l1} — 13-Second Trading Lesson!\n\n{st_ll}: \"{st_lb}\"\n{st_rl}: \"{st_rb}\"\n\nRule: {st_rule}.\nSave & send to a trader friend who needs this today!\n\n#tradingpsychology #tradingdiscipline #stockmarketindia #priceaction #tradersharad2020\n\nFor educational & informational purposes only. Not SEBI-registered financial advice.",
         },
         {
             "key": "r2_quiz", "slot_ist": "13:00", "theme": "light", "badge_short": "TRAP QUIZ",
@@ -344,7 +378,7 @@ def render_one(page, spec, date_slug, vo_path, voice_used):
     mp4_path = f"{OUT_DIR}/{mp4_name}"
     cover_path = f"{OUT_DIR}/{cover_name}"
 
-    dur = max(18.0, get_audio_duration(vo_path) + 0.6)
+    dur = max(13.0, min(15.5, get_audio_duration(vo_path) + 0.4)) if spec["mode"] == "stickman" else max(18.0, get_audio_duration(vo_path) + 0.6)
     make_sfx_bed(dur, sfx_path, style="light" if spec["theme"] in ("light", "cream") else "dark")
     total_frames = int(dur * FPS)
 
